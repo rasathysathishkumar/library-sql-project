@@ -1,0 +1,137 @@
+-- ============================================
+-- Library Management SQL Project (Oracle SQL)
+-- Tables: books, members, borrowings
+-- ============================================
+
+-- ---------- PART 1: CREATE TABLES ----------
+
+CREATE TABLE books (
+  book_id NUMBER PRIMARY KEY,
+  title   VARCHAR2(100),
+  author  VARCHAR2(50),
+  price   NUMBER
+);
+
+CREATE TABLE members (
+  member_id NUMBER PRIMARY KEY,
+  name      VARCHAR2(50),
+  city      VARCHAR2(50)
+);
+
+CREATE TABLE borrowings (
+  borrow_id   NUMBER PRIMARY KEY,
+  book_id     NUMBER,
+  member_id   NUMBER,
+  borrow_date DATE,
+  return_date DATE
+);
+
+-- ---------- PART 2: INSERT DATA ----------
+-- NOTE: book prices are sample values. Change them if yours differ.
+
+INSERT INTO books VALUES (1, 'WINGS OF FIRE', 'APJ ABDUL KALAM', 250);
+INSERT INTO books VALUES (2, 'PONNIYIN SELVAN', 'KALKI', 450);
+INSERT INTO books VALUES (3, 'THE ALCHEMIST', 'PAULO COELHO', 300);
+INSERT INTO books VALUES (4, 'RICH DAD POOR DAD', 'ROBERT KIYOSAKI', 350);
+INSERT INTO books VALUES (5, 'ATOMIC HABITS', 'JAMES CLEAR', 500);
+INSERT INTO books VALUES (6, 'MALGID DAYS', 'RK NARAYANAN', 200);
+INSERT INTO books VALUES (7, 'THE GUIDE', 'RK NARAYANAN', 280);
+INSERT INTO books VALUES (8, 'GODAN', 'PREMCHAND', 220);
+INSERT INTO books VALUES (9, 'TRAIN TO PAKISTAN', 'KHUSWANT SINGH', 260);
+INSERT INTO books VALUES (10, 'HALF GIRLFRIEND', 'CHETAN BHAGAT', 180);
+
+INSERT INTO members VALUES (1, 'ASHOK', 'ALLAHABAD');
+INSERT INTO members VALUES (2, 'BABU', 'BOMBAY');
+INSERT INTO members VALUES (3, 'CHIRAG', 'CHENNAI');
+INSERT INTO members VALUES (4, 'DURAI', 'DELHI');
+INSERT INTO members VALUES (5, 'ELI', 'EUROPE');
+INSERT INTO members VALUES (6, 'FARID', 'FRANCE');  -- member 6 was missing earlier
+
+INSERT INTO borrowings VALUES (1, 1, 1, DATE '2026-10-10', DATE '2026-10-20');
+INSERT INTO borrowings VALUES (2, 2, 3, DATE '2026-10-11', DATE '2026-10-21');
+INSERT INTO borrowings VALUES (3, 3, 2, DATE '2026-10-12', DATE '2026-10-22');
+INSERT INTO borrowings VALUES (4, 4, 3, DATE '2026-10-13', DATE '2026-10-23');
+INSERT INTO borrowings VALUES (5, 3, 4, DATE '2026-10-14', DATE '2026-10-24');
+INSERT INTO borrowings VALUES (6, 4, 5, DATE '2026-01-18', DATE '2026-01-28');
+INSERT INTO borrowings VALUES (7, 1, 2, DATE '2026-02-01', DATE '2026-02-12');
+INSERT INTO borrowings VALUES (8, 6, 1, DATE '2026-02-03', NULL);
+INSERT INTO borrowings VALUES (9, 3, 5, DATE '2026-02-05', DATE '2026-02-15');
+INSERT INTO borrowings VALUES (10, 5, 6, DATE '2026-02-08', DATE '2026-02-20');
+COMMIT;
+
+-- ---------- PART 3: QUERIES WITH QUESTIONS ----------
+
+-- Q1: Show all books.
+SELECT *
+FROM books;
+
+-- Q2: Show the books priced above 300.
+SELECT *
+FROM books
+WHERE price > 300;
+
+-- Q3: Show the members from Chennai.
+SELECT *
+FROM members
+WHERE city = 'CHENNAI';
+
+-- Q4: Count the total number of books.
+SELECT COUNT(book_id)
+FROM books;
+
+-- Q5: Show the borrow_id, member name and book title for every borrowing.
+SELECT borrow_id, name, title
+FROM books, members, borrowings
+WHERE books.book_id = borrowings.book_id
+AND members.member_id = borrowings.member_id;
+
+-- Q5 (modern JOIN style): same question
+SELECT b.borrow_id, m.name, bk.title
+FROM borrowings b
+JOIN members m ON b.member_id = m.member_id
+JOIN books bk ON b.book_id = bk.book_id;
+
+-- Q6: Show the books that were never borrowed (LEFT JOIN + IS NULL).
+SELECT books.book_id, title, borrow_id
+FROM books, borrowings
+WHERE books.book_id = borrowings.book_id(+)
+AND borrow_id IS NULL;
+
+-- Q6 (modern LEFT JOIN style): same question
+SELECT b.book_id, b.title
+FROM books b
+LEFT JOIN borrowings br ON b.book_id = br.book_id
+WHERE br.book_id IS NULL;
+
+-- Q7: Which member borrowed the most books? (GROUP BY, highest first)
+SELECT members.name, COUNT(*)
+FROM borrowings, members
+WHERE borrowings.member_id = members.member_id
+GROUP BY members.name
+ORDER BY COUNT(*) DESC;
+
+-- Q8: Which books are not returned yet? Show title, member name, borrow date.
+SELECT books.title, members.name, borrowings.borrow_date
+FROM members, borrowings, books
+WHERE members.member_id = borrowings.member_id
+AND books.book_id = borrowings.book_id
+AND borrowings.return_date IS NULL;
+
+-- Q9: How many times was each book borrowed? Most borrowed first.
+SELECT borrowings.book_id, title, COUNT(*)
+FROM books, borrowings
+WHERE books.book_id = borrowings.book_id
+GROUP BY borrowings.book_id, title
+ORDER BY COUNT(*) DESC;
+
+-- Q10: Show only the books borrowed 2 or more times (HAVING).
+SELECT borrowings.book_id, title, COUNT(*)
+FROM books, borrowings
+WHERE books.book_id = borrowings.book_id
+GROUP BY borrowings.book_id, title
+HAVING COUNT(*) >= 2;
+
+-- Q11: Show the title and price of books that cost more than the average price (subquery).
+SELECT title, price
+FROM books
+WHERE price > (SELECT AVG(price) FROM books);
